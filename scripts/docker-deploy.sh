@@ -145,6 +145,14 @@ fi
 
 remove_existing_container
 
+# `shared-proxy` is declared external in docker-compose.yml (it is shared with the
+# hk-live-dashboard stack and created once on the host); without it compose up
+# fails outright. Idempotent, so create it if it is missing.
+if ! docker network inspect shared-proxy >/dev/null 2>&1; then
+  echo "==> Creating external network 'shared-proxy'"
+  docker network create shared-proxy >&2
+fi
+
 echo "==> Starting stack (docker compose up -d --force-recreate)"
 docker compose up -d --force-recreate --remove-orphans
 
