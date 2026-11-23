@@ -29,6 +29,18 @@ bill.jackstudio.app {
 	encode zstd gzip
 }
 
+chinese.jackstudio.app {
+	# chinese_chess's Spring Boot backend (own compose stack), reached over
+	# the shared docker network; it serves its own self-signed TLS on 8080.
+	# STOMP WebSocket on /ws is upgraded transparently by reverse_proxy.
+	reverse_proxy https://xiangqi-app:8080 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+	encode zstd gzip
+}
+
 graphic-example.jackstudio.app {
 	# graphic_example's app container (own compose stack), reached over the
 	# shared docker network; it serves its own self-signed TLS on 443.
