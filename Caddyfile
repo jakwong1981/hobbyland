@@ -28,3 +28,14 @@ bill.jackstudio.app {
 	}
 	encode zstd gzip
 }
+
+graphic-example.jackstudio.app {
+	# graphic_example's app container (own compose stack), reached over the
+	# shared docker network; it serves its own self-signed TLS on 443.
+	reverse_proxy https://graphic-example-app:443 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+	encode zstd gzip
+}
