@@ -6,8 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HeroBanner } from '../src/components/HeroBanner';
 import { KitShowcase } from '../src/components/KitShowcase';
 import { ComparisonGallery } from '../src/components/ComparisonGallery';
+import { ComparisonTable } from '../src/components/ComparisonTable';
 import { FactionWipe } from '../src/components/FactionWipe';
 import { DashboardPage } from '../src/pages/DashboardPage';
+import App from '../src/App';
 import { buildOffer, buildRow, stubApi } from './fixtures';
 
 const IMAGED_ROW = buildRow({
@@ -120,5 +122,76 @@ describe('DashboardPage view toggle', () => {
     expect(document.querySelector('.comparison-table')).toBeNull();
     expect(document.querySelector('.gallery-card')).not.toBeNull();
     expect(screen.getByRole('radio', { name: /圖鑑/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('forces gallery view and hides the view toggle on mobile', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: true,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    stubApi([buildRow()]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <DashboardPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByText('HG Gundam');
+
+    expect(document.querySelector('.comparison-table')).toBeNull();
+    expect(document.querySelector('.gallery-card')).not.toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: '顯示方式' })).toBeNull();
+  });
+});
+
+describe('ComparisonTable progressive observer root', () => {
+  it('observes sentinel intersections against the scrollable table wrapper', () => {
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    let capturedRoot: Element | Document | null | undefined;
+    class MockIntersectionObserver {
+      constructor(_cb: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        capturedRoot = options?.root;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    }
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver);
+
+    render(<ComparisonTable rows={[IMAGED_ROW]} />);
+    const wrapper = document.querySelector('.table-wrapper');
+    expect(wrapper).not.toBeNull();
+    expect(capturedRoot).toBe(wrapper);
+    expect(observe).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('App navigation accessibility', () => {
+  it('exposes labeled navigation buttons with aria-current on the active page', async () => {
+    stubApi([buildRow()]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <App />
+      </QueryClientProvider>,
+    );
+    const nav = screen.getByRole('navigation', { name: '主導覽' });
+    expect(nav).toBeInTheDocument();
+    const dashBtn = screen.getByRole('button', { name: '格價表' });
+    const pbBtn = screen.getByRole('button', { name: 'P-Bandai' });
+    expect(dashBtn).toHaveAttribute('type', 'button');
+    expect(dashBtn).toHaveAttribute('aria-current', 'page');
+    expect(pbBtn).not.toHaveAttribute('aria-current');
+
+    await userEvent.click(pbBtn);
+    expect(pbBtn).toHaveAttribute('aria-current', 'page');
+    expect(dashBtn).not.toHaveAttribute('aria-current');
   });
 });

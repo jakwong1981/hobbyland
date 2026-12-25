@@ -7,6 +7,17 @@ const DEFAULT_DATA_DIR = resolve(import.meta.dirname, '../../data');
 const DEFAULT_TLS_CERT_PATH = resolve(import.meta.dirname, '../../certs/server.pem');
 const DEFAULT_TLS_KEY_PATH = resolve(import.meta.dirname, '../../certs/server-key.pem');
 export const DEFAULT_CORS_ORIGINS = 'capacitor://localhost,https://localhost,http://localhost';
+export const DEFAULT_AUTO_SCRAPE_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+const envBool = z.preprocess((value) => {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 'yes') return true;
+    if (normalized === 'false' || normalized === '0' || normalized === 'no') return false;
+  }
+  return value;
+}, z.boolean());
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8089),
@@ -18,6 +29,8 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default(DEFAULT_CORS_ORIGINS),
   TLS_CERT_PATH: z.string().min(1).optional(),
   TLS_KEY_PATH: z.string().min(1).optional(),
+  AUTO_SCRAPE_ENABLED: envBool.default(true),
+  AUTO_SCRAPE_INTERVAL_MS: z.coerce.number().int().min(60_000).default(DEFAULT_AUTO_SCRAPE_INTERVAL_MS),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

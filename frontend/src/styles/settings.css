@@ -1,23 +1,70 @@
-/* frontend/src/styles/settings.css — server address panel */
+/* frontend/src/styles/settings.css — server address dialog (portaled to body) */
 
 .server-settings {
   position: relative;
 }
 
+.server-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  display: grid;
+  place-items: center;
+  padding:
+    max(16px, env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    max(16px, env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(3, 6, 12, 0.72);
+  backdrop-filter: blur(4px);
+}
+
 .server-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 40;
-  width: min(320px, calc(100vw - 32px));
+  position: relative;
+  z-index: 1000;
+  width: min(380px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 12px;
+  padding: 16px;
   border: 1px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--surface-solid);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+}
+
+.server-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.server-panel-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.server-close-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.server-close-btn:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 .server-current {
@@ -33,13 +80,14 @@
 
 .server-input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .server-input:focus {
@@ -49,11 +97,13 @@
 
 .server-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .server-actions .nav-btn {
   flex: 1;
+  justify-content: center;
   min-height: 44px;
 }
 

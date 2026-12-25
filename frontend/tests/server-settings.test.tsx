@@ -127,4 +127,28 @@ describe('ServerSettings', () => {
       expect(fetchUrls).toContain('https://new-server.example:8089/api/comparisons'),
     );
   });
+
+  it('portals the dialog to document.body and closes via close button, backdrop, or Escape', () => {
+    renderSettings();
+    const dialog = screen.getByRole('dialog', { name: '伺服器地址設定' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog.closest('.server-settings')).toBeNull();
+    expect(document.body.contains(dialog)).toBe(true);
+
+    // Close via Escape
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: '伺服器地址設定' })).toBeNull();
+
+    // Reopen and close via backdrop click
+    fireEvent.click(screen.getByRole('button', { name: '伺服器' }));
+    const backdrop = document.querySelector('.server-backdrop');
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop!);
+    expect(screen.queryByRole('dialog', { name: '伺服器地址設定' })).toBeNull();
+
+    // Reopen and close via explicit close button
+    fireEvent.click(screen.getByRole('button', { name: '伺服器' }));
+    fireEvent.click(screen.getByRole('button', { name: '關閉' }));
+    expect(screen.queryByRole('dialog', { name: '伺服器地址設定' })).toBeNull();
+  });
 });

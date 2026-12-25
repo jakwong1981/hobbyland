@@ -4,11 +4,26 @@ import https from 'node:https';
 import { loadConfig } from './config.js';
 import { createDatabase } from './db/client.js';
 import { createApp } from './app.js';
+import { ScrapeService } from './services/scrape.service.js';
 import { logger } from './utils/logger.js';
 
 const config = loadConfig();
 const db = createDatabase(config.DATA_DIR);
-const app = createApp(db, undefined, config.CORS_ORIGINS);
+const scrapeService = new ScrapeService();
+const app = createApp(db, scrapeService, config.CORS_ORIGINS);
+
+const startAutoScrape = () => {
+  if (config.AUTO_SCRAPE_ENABLED && config.NODE_ENV !== 'test') {
+    scrapeService.startScheduler(config.AUTO_SCRAPE_INTERVAL_MS);
+  }
+};
+
+const handleShutdown = () => {
+  scrapeService.stopScheduler();
+};
+
+process.once('SIGINT', handleShutdown);
+process.once('SIGTERM', handleShutdown);
 
 const tlsConfigured = Boolean(config.TLS_CERT_PATH) || Boolean(config.TLS_KEY_PATH);
 
@@ -22,9 +37,11 @@ if (tlsConfigured) {
   };
   https.createServer(options, app).listen(config.PORT, () => {
     logger.info({ port: config.PORT, dataDir: config.DATA_DIR, env: config.NODE_ENV, tls: true }, 'server started');
+    startAutoScrape();
   });
 } else {
   app.listen(config.PORT, () => {
     logger.info({ port: config.PORT, dataDir: config.DATA_DIR, env: config.NODE_ENV, tls: false }, 'server started');
+    startAutoScrape();
   });
 }

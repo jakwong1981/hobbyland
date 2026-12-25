@@ -1,18 +1,13 @@
-/* frontend/src/styles/responsive.css — small-screen overrides */
-
-/* Notch / gesture-bar safe areas (iOS WebView & fullscreen Android). */
-@supports (padding: env(safe-area-inset-top)) {
-  .app-shell {
-    padding-top: env(safe-area-inset-top);
-    padding-left: max(16px, env(safe-area-inset-left));
-    padding-right: max(16px, env(safe-area-inset-right));
-    padding-bottom: calc(56px + env(safe-area-inset-bottom));
-  }
-}
+/* frontend/src/styles/responsive.css — tablet & mobile overrides */
 
 @media (min-width: 641px) and (max-width: 1024px) {
+  body {
+    background-attachment: scroll;
+  }
+
   .app-shell {
-    padding: 0 14px 48px;
+    --shell-pad-x: 14px;
+    --shell-pad-bottom: 48px;
   }
 
   .header-controls {
@@ -35,8 +30,13 @@
 }
 
 @media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
   .app-shell {
-    padding: 0 12px 40px;
+    --shell-pad-x: 12px;
+    --shell-pad-bottom: 40px;
   }
 
   .app-header {
@@ -47,6 +47,19 @@
   .header-controls {
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header-controls nav {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .header-controls nav .nav-btn {
+    justify-content: center;
+    padding: 6px 8px;
   }
 
   .brand .crest {
@@ -59,7 +72,11 @@
   }
 
   .toolbar {
-    gap: 10px;
+    gap: 8px;
+  }
+
+  .search-bar {
+    flex: 1 1 100%;
   }
 
   .status-row .freshness {
@@ -67,25 +84,44 @@
     width: 100%;
   }
 
+  .freshness-item + .freshness-item {
+    padding-left: 0;
+    border-left: none;
+  }
+
   .shop-filter {
-    flex: 1;
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
   }
 
   .shop-filter select {
     flex: 1;
+    width: 100%;
+  }
+
+  .series-stats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .series-stat {
+    flex-shrink: 0;
   }
 
   .table-wrapper {
     max-height: 72vh;
+    max-height: 72dvh;
   }
 
   .title-cell .product-title {
-    max-width: 170px;
+    max-width: 140px;
   }
 
   .table-thumb {
-    width: 60px;
-    height: 60px;
+    width: 56px;
+    height: 56px;
   }
 
   /* The verdict chip follows the thumbnail down to phone size. */
@@ -110,7 +146,7 @@
 
   .comparison-table th,
   .comparison-table td {
-    padding: 10px;
+    padding: 10px 8px;
   }
 
   .gallery-grid {
@@ -122,24 +158,54 @@
     padding: 9px;
   }
 
+  /* Prevent iOS Safari / WKWebView auto-zoom on focused form fields. */
+  .search-bar,
+  .shop-filter select,
+  .server-input,
+  .import-form select,
+  .import-form input[type="file"] {
+    font-size: 16px;
+  }
+
   /* Touch targets: every interactive control clears 44px. */
   .nav-btn,
   .faction-btn,
   .grade-tabs .tab,
   .view-toggle .view-btn,
-  .status-chip {
+  .status-chip,
+  .scrape-btn,
+  .series-stat-btn,
+  .search-bar,
+  .shop-filter select,
+  .sort-btn,
+  .server-close-btn,
+  .import-form select,
+  .import-form input[type="file"],
+  .import-form button {
     min-height: 44px;
   }
 
+  .server-close-btn {
+    min-width: 44px;
+  }
+
+  .price-cell .price-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
   /* The server panel becomes a bottom sheet on phones. */
+  .server-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+
   .server-panel {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
     width: 100%;
     border-radius: 14px 14px 0 0;
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
   }
 }

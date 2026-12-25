@@ -34,21 +34,27 @@ export default function App() {
         <div className="header-controls">
           <FactionToggle value={faction} onChange={setFaction} />
           <ServerSettings />
-          <nav>
+          <nav aria-label="主導覽">
             <button
+              type="button"
               className={page === 'dashboard' ? 'nav-btn active' : 'nav-btn'}
+              aria-current={page === 'dashboard' ? 'page' : undefined}
               onClick={() => setPage('dashboard')}
             >
               格價表
             </button>
             <button
+              type="button"
               className={page === 'pbandai' ? 'nav-btn active' : 'nav-btn'}
+              aria-current={page === 'pbandai' ? 'page' : undefined}
               onClick={() => setPage('pbandai')}
             >
               P-Bandai
             </button>
             <button
+              type="button"
               className={page === 'import' ? 'nav-btn active' : 'nav-btn'}
+              aria-current={page === 'import' ? 'page' : undefined}
               onClick={() => setPage('import')}
             >
               匯入

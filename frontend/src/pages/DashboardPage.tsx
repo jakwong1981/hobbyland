@@ -12,6 +12,7 @@ import { KitShowcase } from '../components/KitShowcase';
 import { ViewToggle } from '../components/ViewToggle';
 import { useComparisons } from '../hooks/useComparisons';
 import { useImportFreshness } from '../hooks/useImportFreshness';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { useScrapeJob } from '../hooks/useScrapeJob';
 import type { ComparisonRow, DashboardView, Grade, SeriesFilterValue, ShopFilterValue } from '../types';
 import { countBySeries } from '../utils/seriesStats';
@@ -26,6 +27,8 @@ export function DashboardPage() {
   const [shop, setShop] = useState<ShopFilterValue>('all');
   const [series, setSeries] = useState<SeriesFilterValue>('all');
   const [view, setView] = useState<DashboardView>('table');
+  const isMobile = useIsMobile();
+  const activeView: DashboardView = isMobile ? 'gallery' : view;
   const { data, isLoading, isError, error } = useComparisons({
     grade,
     ...(q.trim() ? { q: q.trim() } : {}),
@@ -56,7 +59,7 @@ export function DashboardPage() {
         <ShopFilter value={shop} onChange={setShop} />
         <SeriesFilter value={series} onChange={setSeries} rows={rows} />
         <SearchBar value={q} onChange={setQ} />
-        <ViewToggle value={view} onChange={setView} />
+        {!isMobile && <ViewToggle value={view} onChange={setView} />}
       </div>
       <div className="status-row">
         {isLoading && <p className="status">載入中…</p>}
@@ -93,7 +96,7 @@ export function DashboardPage() {
           )}
           {visible.length === 0 && rows.length > 0 ? (
             <p className="empty-state">呢個舖頭篩選冇匹配嘅 SKU。</p>
-          ) : view === 'table' ? (
+          ) : activeView === 'table' ? (
             <ComparisonTable rows={visible} />
           ) : (
             <ComparisonGallery rows={visible} />

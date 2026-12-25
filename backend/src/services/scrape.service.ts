@@ -15,11 +15,38 @@ export class ScrapeService {
   private finishedAt: string | null = null;
   private exitCode: number | null = null;
   private child: ChildProcess | null = null;
+  private scheduleTimer: NodeJS.Timeout | null = null;
 
   constructor(
     private readonly scriptPath: string = SCRIPT_PATH,
     private readonly cwd: string = REPO_ROOT,
   ) {}
+
+  startScheduler(intervalMs: number): void {
+    this.stopScheduler();
+    logger.info({ intervalMs }, 'auto-scrape scheduler started');
+    const timer = setInterval(() => {
+      if (this.state === 'running') {
+        logger.info('auto-scrape tick skipped: previous scrape job still running');
+        return;
+      }
+      try {
+        this.start();
+      } catch (err) {
+        logger.error({ err: err instanceof Error ? err.message : String(err) }, 'auto-scrape trigger failed');
+      }
+    }, intervalMs);
+    timer.unref();
+    this.scheduleTimer = timer;
+  }
+
+  stopScheduler(): void {
+    if (this.scheduleTimer !== null) {
+      clearInterval(this.scheduleTimer);
+      this.scheduleTimer = null;
+      logger.info('auto-scrape scheduler stopped');
+    }
+  }
 
   start(): ScrapeJobStatus {
     if (this.state === 'running') {

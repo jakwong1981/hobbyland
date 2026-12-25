@@ -1,5 +1,5 @@
 // frontend/src/components/ComparisonTable.tsx
-import type { CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import {
   type ComparisonRow,
   type Offer,
@@ -105,15 +105,16 @@ function TitleCell({ row }: { row: ComparisonRow }) {
 }
 
 export function ComparisonTable({ rows }: { rows: ComparisonRow[] }) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const { sorted, sort, toggleSort } = useComparisonSort(rows);
-  const { shown, sentinelRef, hasMore, remaining } = useProgressiveRows(sorted);
+  const { shown, sentinelRef, hasMore, remaining } = useProgressiveRows(sorted, undefined, wrapperRef);
 
   if (rows.length === 0) {
     return <p className="empty-state">冇資料 — 請先匯入 CSV。</p>;
   }
 
   return (
-    <div className="table-wrapper">
+    <div className="table-wrapper" ref={wrapperRef}>
       <table className="comparison-table">
         <thead>
           <tr>

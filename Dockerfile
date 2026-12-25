@@ -44,7 +44,7 @@ RUN set -e \
            ; done \
        } \
     && apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv \
+    && apt-get install -y --no-install-recommends python3 python3-venv libatomic1 \
     && python3 -m venv /opt/scraper-venv \
     && retry /opt/scraper-venv/bin/pip install --no-cache-dir playwright \
     && retry /opt/scraper-venv/bin/playwright install --with-deps chromium \

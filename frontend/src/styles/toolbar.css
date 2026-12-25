@@ -38,6 +38,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .shop-filter-label {
@@ -50,6 +51,7 @@
 }
 
 .shop-filter select {
+  min-width: 0;
   padding: 7px 12px;
   border: 1px solid var(--border);
   background: var(--surface-solid);
@@ -71,8 +73,8 @@
 }
 
 .search-bar {
-  flex: 1;
-  min-width: 200px;
+  flex: 1 1 200px;
+  min-width: 0;
   padding: 8px 13px;
   border: 1px solid var(--border);
   background: var(--surface-solid);
