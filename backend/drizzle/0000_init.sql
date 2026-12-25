@@ -49,6 +49,18 @@ CREATE TABLE IF NOT EXISTS pbandai_items (
   imported_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS gunpla_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  severity TEXT NOT NULL DEFAULT 'info' CHECK (severity IN ('info', 'warning', 'urgent')),
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_gunpla_alerts_active_created
+  ON gunpla_alerts(is_active, created_at DESC, id DESC);
+
 INSERT OR IGNORE INTO shops (code, name) VALUES
   ('hobbyland', 'Hobbyland'),
   ('animes-pro', 'Animes-Pro'),

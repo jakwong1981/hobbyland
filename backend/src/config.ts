@@ -29,6 +29,10 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default(DEFAULT_CORS_ORIGINS),
   TLS_CERT_PATH: z.string().min(1).optional(),
   TLS_KEY_PATH: z.string().min(1).optional(),
+  ADMIN_TOKEN: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.string().min(1).optional(),
+  ),
   AUTO_SCRAPE_ENABLED: envBool.default(true),
   AUTO_SCRAPE_INTERVAL_MS: z.coerce.number().int().min(60_000).default(DEFAULT_AUTO_SCRAPE_INTERVAL_MS),
 });

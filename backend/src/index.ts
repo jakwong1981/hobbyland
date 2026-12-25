@@ -10,7 +10,7 @@ import { logger } from './utils/logger.js';
 const config = loadConfig();
 const db = createDatabase(config.DATA_DIR);
 const scrapeService = new ScrapeService();
-const app = createApp(db, scrapeService, config.CORS_ORIGINS);
+const app = createApp(db, scrapeService, config.CORS_ORIGINS, config.ADMIN_TOKEN);
 
 const startAutoScrape = () => {
   if (config.AUTO_SCRAPE_ENABLED && config.NODE_ENV !== 'test') {

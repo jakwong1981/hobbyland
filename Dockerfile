@@ -52,6 +52,7 @@ RUN set -e \
 
 COPY scripts/scrape-and-import.sh \
      scripts/hobbyland_scraper.py \
+     scripts/pbandai_scraper_v2.py \
      scripts/enrich_series.py \
      scripts/jev_series.py \
      scripts/deepseek_resolve.py \

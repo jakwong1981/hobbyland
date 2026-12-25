@@ -8,9 +8,11 @@ import { FreshnessBar } from '../components/FreshnessBar';
 import { ComparisonTable } from '../components/ComparisonTable';
 import { ComparisonGallery } from '../components/ComparisonGallery';
 import { HeroBanner } from '../components/HeroBanner';
+import { GunplaAlertBanner } from '../components/GunplaAlertBanner';
 import { KitShowcase } from '../components/KitShowcase';
 import { ViewToggle } from '../components/ViewToggle';
 import { useComparisons } from '../hooks/useComparisons';
+import { useLatestGunplaAlert } from '../hooks/useGunplaAlert';
 import { useImportFreshness } from '../hooks/useImportFreshness';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useScrapeJob } from '../hooks/useScrapeJob';
@@ -34,6 +36,7 @@ export function DashboardPage() {
     ...(q.trim() ? { q: q.trim() } : {}),
   });
   const { data: freshness, isLoading: isFreshnessLoading } = useImportFreshness(grade);
+  const { data: latestAlert } = useLatestGunplaAlert();
   const { running, failed, start, startError } = useScrapeJob();
   const rows = useMemo(() => withoutShop(data ?? NO_ROWS, 'hobbydigi'), [data]);
 
@@ -52,6 +55,7 @@ export function DashboardPage() {
 
   return (
     <section className="dashboard">
+      <GunplaAlertBanner alert={latestAlert} />
       <HeroBanner rows={rows} grade={grade} />
       <KitShowcase rows={rows} />
       <div className="toolbar">

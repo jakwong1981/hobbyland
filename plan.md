@@ -141,3 +141,93 @@ Not applicable (this is a data-comparison web & Capacitor mobile app, not a 3D/p
    - `frontend/tests/layout.test.tsx`: mobile `matchMedia` forces `ComparisonGallery` and hides `ViewToggle`.
    - `backend/tests/scrape.service.test.ts`: scheduler triggers every interval, skips overlapping runs, and stops cleanly on `stopScheduler()`.
 
+---
+
+## 9. Phase 3 — Admin Gunpla Alert / Latest Message Feature (`docs/update_hobby_message.md`)
+
+### 9.1 Task Objective & Scope
+Allow an administrator to publish and manage the **latest Gunpla message / alert** from a dedicated **Admin page** (`管理`), and automatically display that latest active alert prominently on the main **Dashboard page** (`格價表`) across **Web, iOS, and Android** (Capacitor WebView).
+
+- **In scope**:
+  - SQLite table `gunpla_alerts` (idempotent in `0000_init.sql`)
+  - Backend REST API (`GET /api/alerts/latest`, `GET /api/alerts`, `POST /api/alerts`, `DELETE /api/alerts/:id`) following `routes → controllers → services → repositories`
+  - Lightweight Admin token protection (`ADMIN_TOKEN` env var) on write endpoints (`POST` / `DELETE`) + optional secret `.env` encryption helper scripts if needed
+  - New `AdminPage` (`管理`) accessible from the main navigation bar with form validation, severity selection (`info` / `warning` / `urgent`), live preview, alert history list, and clear/delete controls
+  - New `GunplaAlertBanner` component displayed on `DashboardPage` (above `HeroBanner` / toolbar) with React Query caching, faction-aware HUD styling, mobile responsiveness (≥ 44px touch targets, ≥ 16px inputs), and dismiss-for-current-alert UX (resets automatically when a newer alert `id` is posted)
+  - Unit tests for backend repository/API and frontend components/pages
+- **Out of scope**:
+  - Full multi-user accounts / OAuth login (Google/Apple Sign-In) — this app has no user table or session auth yet; noted as a future option if multi-admin roles are later required
+  - Push notifications (APNs / FCM) or WebSocket live push (React Query refetch / `staleTime` keeps the banner fresh cleanly without new infrastructure)
+  - Rich HTML/Markdown editing (plain text only, eliminating XSS risk)
+
+### 9.2 Architecture & Technical Decisions
+- **Database Schema (`backend/drizzle/0000_init.sql`)**:
+  ```sql
+  CREATE TABLE IF NOT EXISTS gunpla_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'info' CHECK (severity IN ('info', 'warning', 'urgent')),
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_gunpla_alerts_active_created
+    ON gunpla_alerts(is_active, created_at DESC, id DESC);
+  ```
+- **Strict Layering**:
+  - `backend/src/types/index.ts` — add `ALERT_SEVERITIES`, `AlertSeverity`, `GunplaAlert`, `CreateGunplaAlertInput`
+  - `backend/src/repositories/alert.repository.ts` — the only layer with hand-written SQL (`create`, `findLatestActive`, `findRecent`, `deactivate`)
+  - `backend/src/services/alert.service.ts` — thin orchestration layer (ISO timestamp creation, DTO mapping)
+  - `backend/src/controllers/alert.controller.ts` — `zod` validation (`title`: 1–120 chars, `message`: 1–1000 chars, `severity`: enum), HTTP status codes (`200`, `201`, `400`, `401`, `404`, `503`)
+  - `backend/src/middleware/admin-auth.middleware.ts` — constant-time `crypto.timingSafeEqual` check against `ADMIN_TOKEN`
+  - `backend/src/routes/index.ts` — wire `/alerts` routes
+- **API Contract** (matches existing `ApiResponse<T>` envelope):
+  - `GET /api/alerts/latest` (public) → `{ code: 0, data: GunplaAlert | null, ... }`
+  - `GET /api/alerts?limit=20` (admin-protected or public read — recommend admin-protected so history stays private) → `{ code: 0, data: GunplaAlert[], ... }`
+  - `POST /api/alerts` (admin-protected, `X-Admin-Token` header) → body `{ title, message, severity }` → `201` with created `GunplaAlert`
+  - `DELETE /api/alerts/:id` (admin-protected, `X-Admin-Token` header) → soft-deletes (`is_active = 0`) → `200` with `{ id, deleted: true }` (`404` if not found)
+- **Frontend**:
+  - `frontend/src/api/alert.api.ts` — `fetchLatestAlert()`, `fetchAlerts(token)`, `createAlert(input, token)`, `deleteAlert(id, token)`
+  - `frontend/src/hooks/useGunplaAlert.ts` — React Query hook for `GET /api/alerts/latest` (`refetchOnWindowFocus: true`, `staleTime: 60_000`)
+  - `frontend/src/components/GunplaAlertBanner.tsx` — displays latest active alert on `DashboardPage`, styled per severity (`info` / `warning` / `urgent`) and faction theme; dismiss stores `dismissedAlertId` in `localStorage` so when admin posts a *new* alert (new `id`), it reappears automatically
+  - `frontend/src/pages/AdminPage.tsx` — clean form for admin token (session-only state or optional `sessionStorage` — **never** `localStorage` for admin secrets), title, message textarea, severity selector, live preview card using `GunplaAlertBanner`, submit button (invalidates `['alerts', 'latest']` and `['alerts']`), and recent alert list with delete button
+  - `frontend/src/styles/alerts.css` — imported in `index.css`
+  - `frontend/src/App.tsx` — add `admin` page tab (`管理`) to `<nav aria-label="主導覽">`; adjust mobile nav grid in `responsive.css` from 3 columns to 4 columns (or clean 2×2 grid on very narrow `< 380px` phones)
+
+### 9.3 Responsive Layout & Mobile WebView Strategy
+- **Banner (`GunplaAlertBanner`)**: wraps gracefully on 320px–1920px, clear left accent bar by severity, crisp timestamp (`zh-HK` locale), dismiss button ≥ 44×44px on mobile.
+- **Admin Page (`AdminPage`)**: single-column card layout on mobile, comfortable `max-width: 680px` centered form on desktop/tablet; all inputs/textarea/select use `font-size: 16px` on `≤ 640px` (prevents iOS Safari/WKWebView auto-zoom) and `min-height: 44px`.
+- **Header Nav (`App.tsx` + `responsive.css`)**: 4 tabs (`格價表`, `P-Bandai`, `匯入`, `管理`) arranged as a clean 2×2 grid on narrow phones (`≤ 420px`) or 4-column row (`421px–640px`) so every tab clears 44px height with zero truncation.
+
+### 9.4 Authentication & Security Strategy
+- **Admin write gate**: `ADMIN_TOKEN` env var in `backend/src/config.ts` (optional string in schema).
+  - If `ADMIN_TOKEN` is **not set**, write endpoints (`POST /api/alerts`, `DELETE /api/alerts/:id`, and `GET /api/alerts`) fail closed with `503 Service Unavailable` (`ADMIN_TOKEN not configured`) so the public site (`https://jackstudio.app`) is never accidentally left wide open.
+  - Token comparison uses `crypto.timingSafeEqual` on SHA-256 digests (avoids timing side-channels and unequal-length throws).
+  - Frontend stores the entered token in React state (or `sessionStorage` only during the tab session) — never hardcoded in source or committed to git.
+- **XSS Prevention**: render `title` and `message` as plain React text nodes (no `dangerouslySetInnerHTML`), plus strict `zod` length limits.
+- **Secret Protection**: document `ADMIN_TOKEN` in `.env.example` (placeholder only, never real secret). Optionally pair with `.env` encryption/decryption CLI scripts (`encrypt_env.py` / `decrypt_env.py` using PBKDF2 + AES-256-GCM) if desired.
+
+### 9.5 Step-by-Step Roadmap
+1. **Backend schema & types**: add `gunpla_alerts` table + index to `backend/drizzle/0000_init.sql`; add `AlertSeverity` & `GunplaAlert` types to `backend/src/types/index.ts`; add `ADMIN_TOKEN` to `backend/src/config.ts` and `.env.example`.
+2. **Backend layers**: implement `alert.repository.ts`, `alert.service.ts`, `alert.controller.ts`, `admin-auth.middleware.ts`; wire routes in `backend/src/routes/index.ts` and `backend/src/app.ts` / `backend/src/index.ts`.
+3. **Frontend API & hooks**: add `frontend/src/types/index.ts` types, `frontend/src/api/alert.api.ts`, and `frontend/src/hooks/useGunplaAlert.ts`.
+4. **Frontend UI & styles**: create `GunplaAlertBanner.tsx`, `AdminPage.tsx`, and `frontend/src/styles/alerts.css`; mount banner in `DashboardPage.tsx`; add `管理` nav item in `App.tsx`; update `responsive.css` for 4-tab mobile nav and ≥ 44px / 16px controls.
+5. **Automated tests**:
+   - `backend/tests/alert.api.test.ts` (public latest fetch, `503` when `ADMIN_TOKEN` unset, `401` on bad token, `201` create + latest updates, `400` validation errors, `DELETE` soft-delete hides from latest, `404` missing id)
+   - `frontend/tests/alert.test.tsx` (`GunplaAlertBanner` renders severity/text, dismiss persists per alert ID and reappears for newer ID, `AdminPage` validation/submit/delete + query invalidation)
+6. **Build, deploy & verify**: rebuild Docker stack (`./scripts/docker-deploy.sh --build`), run backend/frontend test suites, verify mobile & desktop layout.
+
+### 9.6 Risks & Mitigation
+- **Risk**: Accidentally exposing unauthenticated admin writes on `https://jackstudio.app`.
+  - **Mitigation**: Fail closed (`503`) whenever `ADMIN_TOKEN` is missing, and use constant-time comparison when set.
+- **Risk**: Existing SQLite databases (`data/hobbyland.db`) don't have `gunpla_alerts`.
+  - **Mitigation**: `CREATE TABLE IF NOT EXISTS` in `0000_init.sql` runs idempotently on every server boot.
+- **Risk**: Dismissed alert hides future urgent updates.
+  - **Mitigation**: Store `dismissedAlertId` (specific numeric `id`), not a boolean flag, so any newly posted alert immediately displays.
+- **Risk**: 4 nav tabs crowding on 320px–375px iPhone SE screens.
+  - **Mitigation**: Use 2×2 grid on `≤ 420px`, 4-column row on `421px–640px`, keeping every button ≥ 44px tall.
+- **Risk**: Docker image lacks `ADMIN_TOKEN` pass-through.
+  - **Mitigation**: Verify `docker-compose.yml` passes `ADMIN_TOKEN` from `.env` into the `app` service before deploying.
+
+

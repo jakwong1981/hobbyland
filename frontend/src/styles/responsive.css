@@ -53,7 +53,7 @@
   .header-controls nav {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -163,7 +163,10 @@
   .shop-filter select,
   .server-input,
   .import-form select,
-  .import-form input[type="file"] {
+  .import-form input[type="file"],
+  .admin-form input,
+  .admin-form select,
+  .admin-form textarea {
     font-size: 16px;
   }
 
@@ -179,10 +182,31 @@
   .shop-filter select,
   .sort-btn,
   .server-close-btn,
+  .alert-dismiss-btn,
   .import-form select,
   .import-form input[type="file"],
-  .import-form button {
+  .import-form button,
+  .admin-form input,
+  .admin-form select,
+  .admin-submit-btn {
     min-height: 44px;
+  }
+
+  .alert-dismiss-btn {
+    min-width: 44px;
+  }
+
+  .admin-page {
+    padding: 16px;
+  }
+
+  .admin-history-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-delete-btn {
+    align-self: flex-end;
   }
 
   .server-close-btn {
@@ -207,5 +231,11 @@
     padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 420px) {
+  .header-controls nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

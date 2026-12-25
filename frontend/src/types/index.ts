@@ -81,3 +81,21 @@ export interface PbandaiItem {
   imageUrl: string | null;
   importedAt: string;
 }
+
+export const ALERT_SEVERITIES = ['info', 'warning', 'urgent'] as const;
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+
+export interface GunplaAlert {
+  id: number;
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CreateGunplaAlertInput {
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+}

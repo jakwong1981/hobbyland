@@ -128,3 +128,21 @@ export interface PbandaiCsvRecord {
   url: string;
   imageUrl: string | null;
 }
+
+export const ALERT_SEVERITIES = ['info', 'warning', 'urgent'] as const;
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+
+export interface GunplaAlert {
+  id: number;
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface CreateGunplaAlertInput {
+  title: string;
+  message: string;
+  severity: AlertSeverity;
+}

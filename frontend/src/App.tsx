@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { DashboardPage } from './pages/DashboardPage';
 import { ImportPage } from './pages/ImportPage';
 import { PbandaiPage } from './pages/PbandaiPage';
+import { AdminPage } from './pages/AdminPage';
 import { FactionCrest } from './components/FactionCrest';
 import { FactionToggle } from './components/FactionToggle';
 import { FactionWipe } from './components/FactionWipe';
@@ -10,7 +11,7 @@ import { ServerSettings } from './components/ServerSettings';
 import { useFaction } from './hooks/useFaction';
 import { DASHBOARD_SHOPS, SHOP_LABEL } from './shops';
 
-type Page = 'dashboard' | 'pbandai' | 'import';
+type Page = 'dashboard' | 'pbandai' | 'import' | 'admin';
 
 export default function App() {
   const [page, setPage] = useState<Page>('dashboard');
@@ -59,6 +60,14 @@ export default function App() {
             >
               匯入
             </button>
+            <button
+              type="button"
+              className={page === 'admin' ? 'nav-btn active' : 'nav-btn'}
+              aria-current={page === 'admin' ? 'page' : undefined}
+              onClick={() => setPage('admin')}
+            >
+              管理
+            </button>
           </nav>
         </div>
       </header>
@@ -66,6 +75,7 @@ export default function App() {
         {page === 'dashboard' && <DashboardPage />}
         {page === 'pbandai' && <PbandaiPage />}
         {page === 'import' && <ImportPage />}
+        {page === 'admin' && <AdminPage />}
       </main>
     </div>
   );
